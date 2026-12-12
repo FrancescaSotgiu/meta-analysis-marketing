@@ -1,4 +1,7 @@
 # 05_effect_sizes.R : from the completed coding sheet to effect sizes (yi) and variances (vi)
+# MANUAL STEP BEFORE THIS SCRIPT (after 04 / 04b) --------------------------
+#   Reconcile the disagreements from 04b, then save the final coding sheet as
+#   data/coding/coding_sheet_completed.csv (one row per effect size).
 # Input : data/coding/coding_sheet_completed.csv (one row per effect size, Section 4 codebook)
 # Output: data/processed/effect_sizes.csv  (read by the Section 6 models)
 #         logs/effect_size_routes.csv      (how many effects came from each formula)
@@ -6,6 +9,10 @@ library(dplyr); library(readr); library(metafor)
 
 num_cols <- c("n1", "n2", "N", "m1", "sd1", "m2", "sd2", "t_stat", "F_stat", "df_error",
               "d_reported", "r", "r_prepost", "direction", "pct_female", "mean_age")
+if (!file.exists("data/coding/coding_sheet_completed.csv"))
+  stop("Step 05 needs the completed coding sheet (a manual step):\n",
+       "  fill in data/coding/coding_sheet.csv (from step 04), one row per effect size,\n",
+       "  and save it as data/coding/coding_sheet_completed.csv. Then run this script again.", call. = FALSE)
 dat <- read_csv("data/coding/coding_sheet_completed.csv", col_types = cols(.default = "c"))
 for (v in setdiff(num_cols, names(dat))) dat[[v]] <- NA_character_   # columns nobody filled in
 dat <- dat |>

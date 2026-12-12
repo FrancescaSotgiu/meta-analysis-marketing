@@ -36,6 +36,10 @@ ris_files <- list.files(dir, "_export\\.ris$", full.names = TRUE)
 other <- map_dfr(ris_files, \(f) mutate(read_ris(f), source = sub("_export\\.ris$", "", basename(f))))
 
 recs <- bind_rows(api, sc_web, wos_web, other)
+if (nrow(recs) == 0 || !"title" %in% names(recs))
+  stop("No search results found in data/raw/search. Run 01_search_all.R with download_now <- TRUE ",
+       "first, or put website exports there (scopus_export*.csv, wos_savedrecs*.txt, *_export.ris).",
+       call. = FALSE)
 
 norm_title <- function(x) x |> str_to_lower() |> str_replace_all("[^a-z0-9 ]", " ") |> str_squish()
 recs <- recs |>
@@ -76,3 +80,11 @@ txt <- paste0("TY  - JOUR\n", ris("TI", unique_recs$title), au(unique_recs$autho
               ris("DO", unique_recs$doi), ris("AB", unique_recs$abstract),
               ris("N1", paste("Sources:", unique_recs$sources)), "ER  - \n")
 writeLines(txt, "data/processed/search_results.ris")
+
+# Next: a MANUAL step in Zotero before 03_prisma_diagram.R (see the top of that script)
+message("\nNEXT (manual step, in Zotero):\n",
+        "  1. File > Import... > data/processed/search_results.ris\n",
+        "  2. Screen with the tags TA_incl / TA_excl, then FT_incl / FT_excl_design /\n",
+        "     FT_excl_no_stats / FT_excl_construct, and no_pdf (course page, Section 3)\n",
+        "  3. Export the collection as CSV to data/raw/zotero/zotero_export.csv\n",
+        "  4. Run 03_prisma_diagram.R")

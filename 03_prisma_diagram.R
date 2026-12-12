@@ -1,6 +1,21 @@
 # 03_prisma_diagram.R : PRISMA 2020 flow diagram from the logged counts and Zotero tags
+# MANUAL STEP BEFORE THIS SCRIPT (after 02_deduplicate.R) ----------------
+#   1. Zotero: File > Import... > data/processed/search_results.ris (written by 02).
+#   2. Screen every record with the tags from the course page (Section 3):
+#      title/abstract: TA_incl or TA_excl; full text: FT_incl, FT_excl_design,
+#      FT_excl_no_stats or FT_excl_construct; no_pdf when the full text cannot be found.
+#   3. Right-click the collection > Export Collection... > format CSV (tick "Export Files" so step 04 finds the PDFs),
+#      save as data/raw/zotero/zotero_export.csv.
+#   4. Run this script.
 library(dplyr); library(readr); library(stringr)
 
+if (!file.exists("data/raw/zotero/zotero_export.csv"))
+  stop("Step 03 needs your screening results first (a manual step):\n",
+       "  1. Zotero: File > Import... and choose data/processed/search_results.ris (from step 02).\n",
+       "  2. Screen every record with the tags on the course page (TA_incl / TA_excl, then\n",
+       "     FT_incl / FT_excl_design / FT_excl_no_stats / FT_excl_construct, no_pdf).\n",
+       "  3. Right-click the collection > Export Collection..., format CSV, and save it as\n",
+       "     data/raw/zotero/zotero_export.csv. Then run this script again.", call. = FALSE)
 per_source <- read_csv("logs/records_per_source.csv", show_col_types = FALSE)
 dedup      <- read_csv("logs/dedup_counts.csv", show_col_types = FALSE)
 zot        <- read_csv("data/raw/zotero/zotero_export.csv", show_col_types = FALSE)
@@ -68,4 +83,6 @@ svg <- c(
 svg <- sub("HEIGHT", y4 + 155, paste(svg, collapse = "\n"))
 dir.create("output", showWarnings = FALSE)
 writeLines(svg, "output/prisma_flow.svg")
+# Save the counts too: 08_report.R turns them into the PRISMA sentence for the paper
+write_csv(tibble(stage = names(n), n = unlist(n)), "logs/prisma_counts.csv")
 print(unlist(n))

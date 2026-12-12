@@ -31,10 +31,18 @@ W <- solve(V); X <- model.matrix(che)
 P <- W - W %*% X %*% solve(t(X) %*% W %*% X) %*% t(X) %*% W
 I2 <- 100 * che$sigma2 / (sum(che$sigma2) + (che$k - che$p) / sum(diag(P)))
 
+# Three intervals answer different questions (Riley et al., 2011; IntHout et al., 2016):
+#   CI  = where the AVERAGE true effect lies (uncertainty about the mean only)
+#   PI  = where the true effect of a NEW study/setting is expected to lie (95%; adds tau)
+#   CrI = 80% credibility interval (Schmidt & Hunter, 2015): g +/- 1.28 * tau, the middle 80%
+#         of the distribution of true effects (ignores the uncertainty about the mean)
+tau_total <- sqrt(sum(che$sigma2))
 overall <- tibble(k = che$k, studies = n_distinct(dat$study_id), papers = n_distinct(dat$paper_id),
-                  g = pred$pred, ci_lb = pred$ci.lb, ci_ub = pred$ci.ub,
+                  g = pred$pred, ci_lb = pred$ci.lb, ci_ub = pred$ci.ub, p = che_rob$pval[1],
                   pi_lb = pred$pi.lb, pi_ub = pred$pi.ub,
-                  tau_total = sqrt(sum(che$sigma2)),
+                  cr80_lb = pred$pred - qnorm(.90) * tau_total,
+                  cr80_ub = pred$pred + qnorm(.90) * tau_total,
+                  tau_total = tau_total,
                   I2_paper = I2[1], I2_study = I2[2], I2_effect = I2[3],
                   lrt_effect_level_p = lrt$pval)
 write_csv(mutate(overall, across(where(is.numeric), ~ round(.x, 3))), "output/06_overall.csv")
@@ -58,9 +66,22 @@ coefs <- coef_test(m_mod, vcov = "CR2", cluster = dat_m$paper_id)
 joint <- Wald_test(m_mod, constraints = constrain_zero(2:length(coef(m_mod))),
                    vcov = "CR2", cluster = dat_m$paper_id)
 pseudo_R2 <- max(0, 1 - sum(m_mod$sigma2) / sum(m_null$sigma2))
-write_csv(tibble(term = coefs$Coef, b = coefs$beta, se = coefs$SE, df = coefs$df_Satt,
-                 p = coefs$p_Satt) |> mutate(across(where(is.numeric), ~ round(.x, 4))),
+# Which moderator and level each coefficient belongs to (used for the sentences in 08_report.R)
+term_info <- function(term) {
+  m <- moderators[startsWith(term, moderators)][1]
+  if (is.na(m)) return(c(moderator = "(intercept)", level = "", reference = ""))
+  if (is.numeric(dat_m[[m]])) return(c(moderator = m, level = "(per unit)", reference = ""))
+  c(moderator = m, level = sub(m, "", term, fixed = TRUE),
+    reference = as.character(sort(unique(dat_m[[m]]))[1]))
+}
+info <- as_tibble(do.call(rbind, lapply(coefs$Coef, term_info)))
+write_csv(bind_cols(tibble(term = coefs$Coef), info,
+                    tibble(b = coefs$beta, se = coefs$SE, df = coefs$df_Satt, p = coefs$p_Satt)) |>
+            mutate(across(where(is.numeric), ~ round(.x, 4))),
           "output/06_moderators.csv")
+write_csv(tibble(F = joint$Fstat, df_num = joint$df_num, df_den = joint$df_denom, p = joint$p_val,
+                 pseudo_R2 = pseudo_R2, k = m_mod$k) |> mutate(across(where(is.numeric), ~ round(.x, 4))),
+          "output/06_moderators_joint.csv")
 cat(sprintf("Moderators: joint F = %.2f, p = %.3f, pseudo-R2 = %.1f%%, k = %d\n",
             joint$Fstat, joint$p_val, 100 * pseudo_R2, m_mod$k))
 

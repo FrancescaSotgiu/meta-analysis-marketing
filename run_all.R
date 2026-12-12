@@ -14,6 +14,9 @@ dir.create("logs", showWarnings = FALSE)
 for (s in steps) {
   # Steps 01 and 04b need inputs you create by hand (API keys, a second coder's sheet)
   if (!file.exists(s)) { message("Skipping ", s, ": file not found"); next }
+  if (s == "04b_reliability.R" && !file.exists("data/coding/coding_sheet_coder2.csv")) {
+    message("Skipping 04b: no second coder sheet yet"); next
+  }
   message("\n==== ", s, " ====")
   t0 <- Sys.time()
   source(s, echo = FALSE, local = new.env())     # each script runs in a clean environment

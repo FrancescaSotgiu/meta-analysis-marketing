@@ -6,28 +6,44 @@ Companion code for the Meta-analysis session of the Marketing Science PhD course
 |---|---|---|
 | 01 | `01_search_all.R` | Builds the Scopus and Web of Science queries, counts hits, downloads records |
 | 02 | `02_deduplicate.R` | Combines all sources, removes duplicates (DOI, then title), writes a RIS file for Zotero |
-| 03 | `03_prisma_diagram.R` | PRISMA 2020 flow diagram from the logged counts and the Zotero tags |
+| 03 | `03_prisma_diagram.R` | PRISMA 2020 flow diagram from the logged counts and the Zotero tags (counts saved to `logs/prisma_counts.csv`) |
 | 04 | `04_extract.R` | Study identifiers, candidate statistics with page numbers, coding sheet |
 | 04b | `04b_reliability.R` | Kappa, ICC and a list of disagreements between two coders |
 | 05 | `05_effect_sizes.R` | Hedges' g and its variance from the completed coding sheet |
 | 06 | `06_models.R` | CHE model, heterogeneity, meta-regression, PET-PEESE |
 | 07 | `07_sensitivity.R` | rho, influence, leave-one-paper-out, subgroups, imputed correlations |
-| 08 | `08_report.R` | `output/results_summary.md` with the text and tables for the paper |
+| 08 | `08_report.R` | `output/results_summary.md`: what each number means, example sentences for every step (search to robustness) and the tables; sentences also in `output/results_sentences.txt` |
 |    | `run_all.R` | Runs the steps in order (`--from 05`, `--only 06`) |
+|    | `meta_analysis_notebook.ipynb` | The same steps one cell at a time, with Word-style tables (also saved to `output/tables.docx`) |
 
 ## Quick start (example data, no API keys)
 
-```bash
-Rscript install_packages.R
-Rscript example/make_example_data.R   # simulated search results, Zotero export and coding sheets
-Rscript run_all.R --from 02           # about one minute
-```
+You need R (https://cloud.r-project.org) and an editor such as Positron or RStudio.
 
-Then open `output/results_summary.md`. The example effect sizes are simulated with a true g of 0.30 for between-subject designs and 0.60 for within-subject designs, so you can check that the models recover them.
+1. **Download the code.** On this GitHub page, click the green **Code** button, then **Download ZIP** at the bottom of the menu. Unzip the file: you get a folder called `meta-analysis-marketing-main`.
+2. **Open the folder.** In Positron: **File > Open Folder...** and choose `meta-analysis-marketing-main`.
+3. **Open a terminal.** **Terminal > New Terminal**. The terminal opens inside the folder (the prompt ends with `meta-analysis-marketing-main %`).
+4. **Run three commands**, one at a time:
+
+   ```bash
+   Rscript install_packages.R
+   Rscript example/make_example_data.R   # simulated search results, Zotero export and coding sheets
+   Rscript run_all.R --from 02           # about one minute
+   ```
+
+   The first command installs the packages once; it can take a few minutes.
+5. **Read the results.** Open `output/results_summary.md` (in Positron, click it in the file list on the left).
+
+The example effect sizes are simulated with a true g of 0.30 for between-subject designs and 0.60 for within-subject designs, so you can check that the models recover them.
+
+**Prefer to go step by step?** Instead of step 4, open `meta_analysis_notebook.ipynb` (it installs the packages and creates the example data itself), choose R as the kernel (top right), and run the cells one at a time (Shift + Enter). Each step shows its results as formatted tables you can copy into Word; all tables are also saved to `output/tables.docx`.
+
+If you use git, `git clone https://github.com/FrancescaSotgiu/meta-analysis-marketing.git` replaces step 1.
 
 ## Your own project
 
-1. Put your API keys in `.Renviron` (`SCOPUS_API_KEY`, `SCOPUS_INST_TOKEN`, `WOS_STARTER_KEY`); never commit this file.
+1. Put your API keys in `~/.Renviron`, never in a script. In the R console, with your own key instead of the x's (no quotes around it, no full stop):
+   `cat("\nSCOPUS_API_KEY=xxxxxxxx\n", file = "~/.Renviron", append = TRUE)`, and the same with `WOS_STARTER_KEY=` if you have a Web of Science key. Check or fix the file with `file.edit("~/.Renviron")`. Off campus, Scopus needs the VU VPN.
 2. Edit PART 1 of `01_search_all.R` (keywords, years, optional journal list) and run `Rscript run_all.R --only 01`.
 3. Screen in Zotero with the tags described on the course page, export the collection as CSV to `data/raw/zotero/zotero_export.csv`.
 4. Run steps 02 to 04, code the studies in `data/coding/coding_sheet.csv`, save it as `coding_sheet_completed.csv`.

@@ -9,6 +9,13 @@ library(pdftools)   # install.packages("pdftools")
 library(httr2)      # only for the optional DOI lookup in PART 2
 
 # PART 1. Study identifiers from the Zotero export -------------------------
+if (!file.exists("data/raw/zotero/zotero_export.csv"))
+  stop("Step 04 needs your screening results first (a manual step):\n",
+       "  1. Zotero: File > Import... and choose data/processed/search_results.ris (from step 02).\n",
+       "  2. Screen every record with the tags on the course page (TA_incl / TA_excl, then\n",
+       "     FT_incl / FT_excl_design / FT_excl_no_stats / FT_excl_construct, no_pdf).\n",
+       "  3. Right-click the collection > Export Collection..., format CSV (tick 'Export Files'), and save it as\n",
+       "     data/raw/zotero/zotero_export.csv. Then run this script again.", call. = FALSE)
 zot <- read_csv("data/raw/zotero/zotero_export.csv", col_types = cols(.default = "c"))
 
 included <- zot |>
@@ -117,3 +124,10 @@ sheet <- included |>
   bind_cols(as_tibble(setNames(rep(list(NA_character_), length(codebook_cols)), codebook_cols)))
 write_csv(sheet, "data/coding/coding_sheet.csv", na = "")
 cat("Coding sheet written:", nrow(sheet), "papers. Open it in Excel or Google Sheets.\n")
+
+# Next: MANUAL coding before 04b / 05
+message("\nNEXT (manual step, coding):\n",
+        "  1. Code the studies in data/coding/coding_sheet.csv (one row per effect size, codebook in Section 4).\n",
+        "  2. Double coding: each coder saves a copy as data/coding/coding_sheet_coder1.csv / _coder2.csv,\n",
+        "     then run 04b_reliability.R and reconcile the disagreements.\n",
+        "  3. Save the final sheet as data/coding/coding_sheet_completed.csv and run 05_effect_sizes.R")
