@@ -16,7 +16,7 @@ journals <- c("Journal of Marketing", "Journal of Marketing Research", "Journal 
 
 # Download switch. First run: leave FALSE, the script only counts the hits.
 # Check the counts (refine the keywords if needed), then set TRUE and run again.
-download_now <- TRUE
+download_now <- FALSE
 
 # PART 2 · API keys: read from ~/.Renviron, never typed in the script -----
 # Your keys live in a small text file, ~/.Renviron, never in this script.
