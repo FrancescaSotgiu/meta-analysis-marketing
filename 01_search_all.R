@@ -1,4 +1,17 @@
 # 01_search_all.R : build the query, count the hits, then download and log
+#
+# IF THE DOWNLOAD DOES NOT WORK -------------------------------------------
+# Batch downloading through the APIs is getting harder: publishers restrict it more and
+# more, and it depends on your institution's subscription, the VPN and tokens. The hit
+# counts (download_now <- FALSE) still give you a fast idea of how many papers each set of
+# keywords finds. Then export the records by hand, the old-fashioned way, into data/raw/search/:
+#   Scopus: Advanced search > paste the Scopus query this script prints > select all >
+#           Export > CSV (tick Abstract) > save as scopus_export.csv (up to 20,000 records)
+#   Web of Science: Advanced search > paste the printed query > Export > Tab delimited file,
+#           Full Record, records 1-1000 > wos_savedrecs_1.txt; 1001-2000 > wos_savedrecs_2.txt, ...
+#   Any other database: export as RIS > <source>_export.ris (e.g. ebsco_export.ris)
+# 02_deduplicate.R reads these files automatically, alone or together with API downloads.
+# Write down the date and the number of hits of each manual search: they go in the paper.
 library(httr2); library(dplyr); library(purrr); library(readr)
 
 # PART 1 · Keywords and limits ------------------------------------------
@@ -71,7 +84,8 @@ n_scopus <- tryCatch(
   httr2_http_401 = function(e) stop("Scopus refused the key (HTTP 401). Off campus? Connect to the VU VPN. ",
                                     "Otherwise check SCOPUS_API_KEY in ~/.Renviron.", call. = FALSE),
   httr2_http_403 = function(e) stop("Scopus refused access (HTTP 403): usually off campus. ",
-                                    "Connect to the VU VPN and run again.", call. = FALSE))
+                                    "Connect to the VU VPN and run again. Still refused? Count and ",
+                                    "export on the Scopus website instead (see the top of this script).", call. = FALSE))
 n_wos <- if (use_wos) tryCatch(
   wos_req(limit = 1, page = 1) |> req_perform() |> resp_body_json() |> pluck("metadata", "total"),
   httr2_http_401 = function(e) stop("Web of Science refused the key (HTTP 401): check WOS_STARTER_KEY ",
@@ -83,7 +97,8 @@ cat("Requests: Scopus", ceiling(n_scopus / 25), "(of 20,000 a week) |",
 # PART 3b · Download -------------------------------------------------------
 if (!download_now) {
   message("Counts only (download_now = FALSE). Happy with the hits? Set download_now <- TRUE ",
-          "in PART 1 and run the script again to download the records.")
+          "in PART 1 and run the script again to download the records. If the download does not ",
+          "work, export by hand from the Scopus / Web of Science websites (see the top of this script).")
 } else {
   # The COMPLETE view (abstracts, all authors) needs the university network or an institutional
   # token. Without it Scopus answers 401/403: fall back to the STANDARD view (no abstracts).
@@ -107,7 +122,8 @@ if (!download_now) {
         scopus_req(view = scopus_view, count = 25, start = start) |>
           req_throttle(rate = 5) |> req_perform() |> resp_body_json() |> pluck("search-results"),
         httr2_http_403 = function(e) stop("Scopus refused the download (HTTP 403) after ", length(out),
-                                          " records. Connect to the VU VPN and run again.", call. = FALSE))
+                                          " records. Connect to the VU VPN and run again, or export by hand ",
+                                          "from the Scopus website (see the top of this script).", call. = FALSE))
       if (length(sr$entry) == 0 || !is.null(sr$entry[[1]]$error)) break
       out <- c(out, sr$entry)
       if (start %% 250 == 0) message("Scopus: ", length(out), " of ", n_get, " records")
